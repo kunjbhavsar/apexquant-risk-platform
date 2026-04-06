@@ -59,12 +59,16 @@ InfluxDB (Derived Signals)
 
 ---
 
-## 🚀 Phase 2: Feature Engineering (In Progress)
+## 🚀 Phase 2: Feature Engineering (Completed)
 
-- Rolling window analytics on telemetry stream  
-- Engine stress modeling  
-- Driver aggression metrics  
-- Speed volatility indicators  
+- Built rolling-window analytics over telemetry stream
+- Computed derived driver signals:
+  - engine_stress_index
+  - throttle_aggression_score
+  - brake_intensity_score
+  - speed_volatility
+  - asset_health_score
+- Stored engineered features in InfluxDB for downstream risk modeling
 
 ---
 
@@ -98,25 +102,23 @@ These signals form the foundation for risk modeling and strategy optimization.
 ## 🧪 How to Run Locally
 
 ### 1. Start Infrastructure
-
 ```bash
 docker compose up -d
 
-2. Run Consumer
+### 2. Run Consumer
 cd services/ingestion
 source .venv/bin/activate
 python consumer.py
 
-3. Run Producer
+### 3. Run Producer
 python producer.py
 
-4. Run Feature Builder
+### 4. Run Feature Builder
 python feature_builder.py
 
-5. View Data
+### 5. View Data
 
-Open:
-http://localhost:8086
+Open: http://localhost:8086
 
 📈 Why This Project Matters
 This project demonstrates:
