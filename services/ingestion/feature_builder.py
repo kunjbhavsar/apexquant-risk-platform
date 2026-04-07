@@ -4,12 +4,14 @@ import json
 import os
 from collections import deque
 from statistics import mean, pstdev
+from pathlib import Path
 
 from confluent_kafka import Consumer
 from dotenv import load_dotenv
 from influxdb_client import InfluxDBClient, Point, WritePrecision
 
-load_dotenv("../../.env")
+ROOT_ENV = Path(__file__).resolve().parents[2] / ".env"
+load_dotenv(ROOT_ENV)
 
 KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "localhost:9092")
 KAFKA_TOPIC = os.getenv("KAFKA_TOPIC", "telemetry.car")

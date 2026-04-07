@@ -7,9 +7,11 @@ from datetime import datetime, timezone
 
 import fastf1
 from confluent_kafka import Producer
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv("../../.env")
+ROOT_ENV = Path(__file__).resolve().parents[2] / ".env"
+load_dotenv(ROOT_ENV)
 
 BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "localhost:9092")
 TOPIC = os.getenv("KAFKA_TOPIC", "telemetry.car")
@@ -35,7 +37,9 @@ def build_producer() -> Producer:
 
 
 def main():
-    fastf1.Cache.enable_cache("./.fastf1-cache")
+    CACHE_DIR = Path(__file__).resolve().parent / ".fastf1-cache"
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    fastf1.Cache.enable_cache(str(CACHE_DIR))
 
     year = int(os.getenv("F1_YEAR", "2023"))
     event = os.getenv("F1_EVENT", "Monaco")
