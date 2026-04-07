@@ -38,10 +38,14 @@ export default function Home() {
   const [pitLoading, setPitLoading] = useState(false);
   const [dnfLoading, setDnfLoading] = useState(false);
 
+  const [driver, setDriver] = useState("VER");
+
   async function fetchLatestState() {
     try {
       setLoadingState(true);
-      const res = await fetch("http://127.0.0.1:8000/state/latest?driver=VER");
+      const res = await fetch(`http://localhost:8000/state/latest?driver=${driver}`, {
+        cache: "no-store",
+      });
       const data = await res.json();
       setState(data);
     } catch (error) {
@@ -54,13 +58,13 @@ export default function Home() {
   async function runPitWindow() {
     try {
       setPitLoading(true);
-      const res = await fetch("http://127.0.0.1:8000/risk/pit-window", {
+      const res = await fetch("http://localhost:8000/risk/pit-window", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          driver: "VER",
+          driver,
           current_tyre_age: 18,
           laps_remaining: 22,
           pit_loss_seconds: 19.5,
@@ -108,7 +112,13 @@ export default function Home() {
 
   useEffect(() => {
     fetchLatestState();
-  }, []);
+
+    const interval = setInterval(() => {
+      fetchLatestState();
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [driver]);
 
   return (
     <main className="min-h-screen bg-black text-green-400 p-6 font-mono">
@@ -117,6 +127,22 @@ export default function Home() {
           <h1 className="text-3xl font-bold tracking-wide text-green-300">
             APEXQUANT RISK TERMINAL
           </h1>
+          <div className="mt-4 rounded border border-cyan-900 bg-cyan-950 px-4 py-2 text-sm text-cyan-300">
+            LIVE FEED • Driver {driver} • Updating every 5s
+          </div>
+          <div className="mt-4">
+            <label className="mr-2 text-sm text-green-600">Driver:</label>
+            <select
+              value={driver}
+              onChange={(e) => setDriver(e.target.value)}
+              className="rounded border border-green-700 bg-black px-3 py-1 text-green-300"
+            >
+              <option value="VER">VER</option>
+              <option value="HAM">HAM</option>
+              <option value="LEC">LEC</option>
+              <option value="ALO">ALO</option>
+            </select>
+          </div>
           <p className="mt-2 text-sm text-green-600">
             Formula 1 telemetry modeled as a banking-grade risk system
           </p>
@@ -146,10 +172,24 @@ export default function Home() {
                 <MetricCard
                   label="Asset Health"
                   value={state.asset_health_score.toFixed(3)}
+                  tone={
+                    state.asset_health_score > 75
+                      ? "green"
+                      : state.asset_health_score > 50
+                        ? "yellow"
+                        : "red"
+                  }
                 />
                 <MetricCard
                   label="Engine Stress"
                   value={state.engine_stress_index.toFixed(3)}
+                  tone={
+                    state.engine_stress_index < 60
+                      ? "green"
+                      : state.engine_stress_index < 80
+                        ? "yellow"
+                        : "red"
+                  }
                 />
                 <MetricCard
                   label="Throttle Aggression"
@@ -165,7 +205,9 @@ export default function Home() {
                 />
               </div>
             ) : (
-              <p className="text-red-400">No driver state available.</p>
+              <p className="text-yellow-400">
+                No live data available for this driver yet.
+              </p>
             )}
           </section>
 
@@ -206,7 +248,17 @@ export default function Home() {
                     <p>
                       Net Gain: {pitResult.expected_net_gain_seconds.toFixed(4)}
                     </p>
-                    <p>Decision: {pitResult.decision}</p>
+                    <p
+                      className={
+                        pitResult.decision === "PIT_NOW"
+                          ? "text-green-400 font-bold"
+                          : pitResult.decision === "MARGINAL"
+                            ? "text-yellow-400 font-bold"
+                            : "text-red-400 font-bold"
+                      }
+                    >
+                      Decision: {pitResult.decision}
+                    </p>
                     <p className="text-green-700">
                       {pitResult.model_version}
                     </p>
@@ -228,7 +280,17 @@ export default function Home() {
                     <p>
                       Probability: {dnfResult.dnf_risk_probability.toFixed(4)}
                     </p>
-                    <p>Risk Band: {dnfResult.risk_band}</p>
+                    <p
+                      className={
+                        dnfResult.risk_band === "HIGH"
+                          ? "text-red-400 font-bold"
+                          : dnfResult.risk_band === "MEDIUM"
+                            ? "text-yellow-400 font-bold"
+                            : "text-green-400 font-bold"
+                      }
+                    >
+                      Risk Band: {dnfResult.risk_band}
+                    </p>
                     <p className="text-green-700">{dnfResult.model_version}</p>
                   </div>
                 ) : (
@@ -245,11 +307,28 @@ export default function Home() {
   );
 }
 
-function MetricCard({ label, value }: { label: string; value: string }) {
+function MetricCard({
+  label,
+  value,
+  tone = "green",
+}: {
+  label: string;
+  value: string;
+  tone?: "green" | "yellow" | "red" | "cyan";
+}) {
+  const toneMap = {
+    green: "text-green-300 border-green-900",
+    yellow: "text-yellow-300 border-yellow-900",
+    red: "text-red-300 border-red-900",
+    cyan: "text-cyan-300 border-cyan-900",
+  };
+
   return (
-    <div className="rounded border border-green-900 bg-black p-4">
-      <p className="text-xs uppercase tracking-widest text-green-700">{label}</p>
-      <p className="mt-2 text-lg font-semibold text-green-300 break-words">
+    <div className={`rounded border bg-black p-4 ${toneMap[tone]}`}>
+      <p className="text-xs uppercase tracking-widest text-green-700">
+        {label}
+      </p>
+      <p className="mt-2 text-lg font-semibold break-words">
         {value}
       </p>
     </div>
